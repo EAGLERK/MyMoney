@@ -1,0 +1,22 @@
+{
+  "name": "mymoney-launch-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "still": "remotion still src/index.ts Launch",
+    "render": "remotion render src/index.ts Launch out/mymoney-launch.mp4 --codec h264 --pixel-format yuv420p --crf 16"
+  },
+  "dependencies": {
+    "@fontsource/inter": "5.2.8",
+    "@fontsource/instrument-serif": "5.2.8",
+    "@remotion/cli": "4.0.550",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.550"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.2",
+    "typescript": "5.9.3"
+  }
+}
