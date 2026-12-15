@@ -10,7 +10,7 @@ function start(port) {
   const refresh = new Map(); // refresh token -> user id
   const rows = new Map(); // user id -> { data, version }
   const log = [];
-  const flags = { failRest: false };
+  const flags = { failRest: false, googleOff: false };
   let pkceUser = null;
 
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -55,7 +55,7 @@ function start(port) {
       if (path === '/__state') {
         return send(res, 200, { users: [...users.values()].map((u) => ({ id: u.id, email: u.email, phone: u.phone, password: u.password })), rows: [...rows.entries()].map(([id, r]) => ({ id, version: r.version, data: r.data })), log });
       }
-      if (path === '/__reset') { users.clear(); access.clear(); refresh.clear(); rows.clear(); log.length = 0; flags.failRest = false; return send(res, 200, {}); }
+      if (path === '/__reset') { users.clear(); access.clear(); refresh.clear(); rows.clear(); log.length = 0; flags.failRest = false; flags.googleOff = false; return send(res, 200, {}); }
       if (path === '/__pkce') {
         const email = url.searchParams.get('email');
         let u = byEmail(email);
@@ -64,9 +64,11 @@ function start(port) {
         pkceUser = u;
         return send(res, 200, {});
       }
+      if (path === '/__google') { flags.googleOff = url.searchParams.get('on') === '0'; return send(res, 200, {}); }
       if (path === '/__fail') { flags.failRest = url.searchParams.get('on') === '1'; return send(res, 200, {}); }
 
       // ---- auth ----
+      if (path === '/auth/v1/settings') return send(res, 200, { external: { email: true, phone: true, google: !flags.googleOff }, disable_signup: false });
       if (path === '/auth/v1/signup') {
         const email = body.email;
         const existing = email && byEmail(email);

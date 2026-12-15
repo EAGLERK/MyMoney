@@ -111,6 +111,16 @@ const nav = (page, name) => page.getByRole('navigation').getByRole('button', { n
     check(!!gu && gu.searchParams.get('redirect_to') === APP.replace(/\/$/, '') + '/' && gu.searchParams.get('code_challenge_method') === 's256', 'OAuth uses PKCE and returns to the app origin');
     await p.context().close();
 
+    // 2b. Google turned off in Supabase: the button is not offered, so nobody lands on an error page
+    await fetch(`${MOCK}/__google?on=0`);
+    p = await newPage(browser);
+    await p.getByRole('heading', { name: 'Sign in to MyMoney' }).waitFor();
+    await p.waitForResponse((r) => r.url().includes('/auth/v1/settings'), { timeout: 3000 }).catch(() => null);
+    await p.waitForTimeout(300);
+    check((await p.getByRole('button', { name: 'Continue with Google' }).count()) === 0, 'Google button is hidden when the provider is off in Supabase');
+    await p.context().close();
+    await fetch(`${MOCK}/__google?on=1`);
+
     // 3. Phone is gated until an SMS provider is configured
     p = await newPage(browser);
     check(await shown(p.getByRole('button', { name: 'Sign in', exact: true })), 'the sign-in form is shown');

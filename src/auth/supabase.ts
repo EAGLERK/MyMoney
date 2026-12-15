@@ -30,3 +30,21 @@ export const authFeatures = {
   /** Phone sign-in needs an SMS provider configured in Supabase. Off until VITE_AUTH_PHONE=1. */
   phone: import.meta.env.VITE_AUTH_PHONE === '1',
 };
+
+/**
+ * Whether Supabase actually has Google sign-in turned on. The build flag above only says the app may
+ * offer it; if the provider is off in the dashboard, tapping the button would end in an error page.
+ * Asked once, when this module loads, so the answer is usually ready before the sign-in screen draws.
+ * If the question itself fails, fall back to the flag (sign-in would not work then anyway).
+ */
+let googleAnswer: boolean | null = authFeatures.google ? null : false;
+export const googleReady: Promise<boolean> =
+  authFeatures.google && url && key
+    ? fetch(`${url.replace(/\/$/, '')}/auth/v1/settings`, { headers: { apikey: key } })
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((s: { external?: Record<string, boolean> }) => s?.external?.google === true)
+        .catch(() => true)
+        .then((on) => (googleAnswer = on))
+    : Promise.resolve(false);
+/** The answer if it is already known, otherwise null. */
+export const googleKnown = (): boolean | null => googleAnswer;

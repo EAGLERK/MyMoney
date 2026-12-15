@@ -1,0 +1,38 @@
+# Free Supabase projects pause after about a week with no traffic; a paused project means
+# sign-in and sync fail for everyone. This calls the project every three days so it stays up.
+#
+# Needs two repository variables (Settings > Secrets and variables > Actions > Variables):
+#   SUPABASE_URL       https://<project-ref>.supabase.co
+#   SUPABASE_ANON_KEY  the public anon key (the same one the app ships; never the service_role key)
+# Scheduled runs only happen from the repository's default branch.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: '23 4 */3 * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the project's API and database
+        env:
+          URL: ${{ vars.SUPABASE_URL }}
+          KEY: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then
+            echo "::error::Set the SUPABASE_URL and SUPABASE_ANON_KEY repository variables."; exit 1
+          fi
+          # Auth service: must answer 200.
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 "$URL/auth/v1/settings" -H "apikey: $KEY")
+          echo "auth settings: HTTP $code"
+          [ "$code" = 200 ] || { echo "::error::Auth did not answer 200. The project may be paused: restore it in the Supabase dashboard."; exit 1; }
+          # Database: this query reaches Postgres. Anonymous access is refused by design (401 or 403 from
+          # row security and grants), which still proves the database answered. A 5xx or no answer is a failure.
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 "$URL/rest/v1/user_data?select=user_id&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+          echo "database query: HTTP $code"
+          case "$code" in 200|401|403) echo "Project is awake." ;; *) echo "::error::Database did not answer (HTTP $code)."; exit 1 ;; esac

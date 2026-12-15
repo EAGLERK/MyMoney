@@ -28,7 +28,7 @@ Supabase project hosts (`*.supabase.co`) are reachable from the cloud sandbox, b
 
 `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt npm run check:supabase`
 
-On a normal machine, no prefix is needed. `.env.local` (git-ignored) holds the project URL and the public anon key. Never put a `service_role` key anywhere in the repo or chat.
+On a normal machine, no prefix is needed. The sign-in screen asks Supabase (`/auth/v1/settings`) whether Google is enabled and hides the Google button when it is not; `VITE_AUTH_GOOGLE=0` still forces it off. `.github/workflows/supabase-keepalive.yml` calls the project every three days so the free plan does not pause it; it needs the `SUPABASE_URL` and `SUPABASE_ANON_KEY` repository variables and only runs on a schedule from the default branch. `.env.local` (git-ignored) holds the project URL and the public anon key. Never put a `service_role` key anywhere in the repo or chat.
 
 ## Building the preview page
 

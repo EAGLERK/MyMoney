@@ -67,7 +67,7 @@ async function check({ url, key, google, phone }, fetchFn = fetch) {
   if (s.disable_signup === true) add('WARN', 'New sign-ups are disabled, so nobody can create an account. Authentication > Sign In / Providers.');
   if (google !== false) {
     if (ext.google === true) add('OK', 'Google sign-in is enabled.');
-    else add('WARN', 'Google sign-in is not enabled in Supabase, but the app shows the Google button. Enable it (Authentication > Providers > Google) or set VITE_AUTH_GOOGLE=0.');
+    else add('WARN', 'Google sign-in is not enabled in Supabase, so the app hides the Google button. To offer it, enable it under Authentication > Providers > Google.');
   }
   if (phone) {
     if (ext.phone === true) add('OK', 'Phone sign-in is enabled.');

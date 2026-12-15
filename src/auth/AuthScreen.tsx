@@ -1,6 +1,6 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useAuth } from './AuthContext';
-import { authFeatures } from './supabase';
+import { authFeatures, googleKnown, googleReady } from './supabase';
 import { LogoLockup } from '../components/Logo';
 import { PasswordInput } from '../components/ui';
 
@@ -47,6 +47,9 @@ type Method = 'email' | 'phone';
 export function AuthScreen() {
   const auth = useAuth()!;
   const [mode, setMode] = useState<Mode>('signin');
+  // Show Google only once Supabase confirms the provider is on (usually known before this renders).
+  const [google, setGoogle] = useState<boolean>(() => googleKnown() === true);
+  useEffect(() => { let live = true; void googleReady.then((on) => { if (live) setGoogle(on); }); return () => { live = false; }; }, []);
   const [method, setMethod] = useState<Method>('email');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -115,7 +118,7 @@ export function AuthScreen() {
 
   return (
     <Shell title={title} sub={sub}>
-      {mode !== 'forgot' && authFeatures.google && (
+      {mode !== 'forgot' && google && (
         <>
           <button type="button" className="gbtn" disabled={busy} onClick={() => run(() => auth.signInGoogle())}>
             <GoogleG />Continue with Google
