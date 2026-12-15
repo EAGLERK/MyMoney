@@ -4,6 +4,7 @@ import { authFeatures, supabase } from './supabase';
 import { friendlyAuthError, normalizePhone, validateEmail, validatePassword } from './validate';
 import { isNative } from '../platform';
 import { redirectFor } from './redirect';
+import { leakedPasswordError } from './pwned';
 
 export type Result = { ok: true } | { ok: false; error: string };
 export type SignUpResult = Result | { ok: true; needsConfirm: true };
@@ -63,7 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signUpEmail = useCallback(async (email: string, password: string): Promise<SignUpResult> => {
-    const bad = validateEmail(email) ?? validatePassword(password, email);
+    const bad = validateEmail(email) ?? validatePassword(password, email) ?? (await leakedPasswordError(password));
     if (bad) return { ok: false, error: bad };
     const { data, error } = await supabase!.auth.signUp({
       email: email.trim(),
@@ -91,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const updatePassword = useCallback(async (password: string): Promise<Result> => {
-    const bad = validatePassword(password);
+    const bad = validatePassword(password) ?? (await leakedPasswordError(password));
     if (bad) return { ok: false, error: bad };
     const { error } = await supabase!.auth.updateUser({ password });
     if (error) return fail(error);
@@ -116,7 +117,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!authFeatures.phone) return { ok: false, error: 'Phone sign-in is not switched on yet.' };
         const number = normalizePhone(raw);
         if (!number) return { ok: false, error: 'Enter a valid mobile number, with +country code if it is not Indian.' };
-        const bad = validatePassword(password);
+        const bad = validatePassword(password) ?? (await leakedPasswordError(password));
         if (bad) return { ok: false, error: bad };
         const { error } = await supabase!.auth.signUp({ phone: number, password });
         return error ? fail(error) : ok;

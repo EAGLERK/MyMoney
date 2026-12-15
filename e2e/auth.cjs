@@ -11,6 +11,8 @@ const APP_PORT = 5174;
 const MOCK = `http://localhost:${MOCK_PORT}`;
 const APP = `http://localhost:${APP_PORT}/`;
 const PW = 'blue-tiger-9-lantern';
+const LEAKED_PW = 'summer-holiday-2019';
+const crypto = require('node:crypto');
 
 let failed = 0;
 const results = [];
@@ -48,6 +50,13 @@ async function startApp(port = APP_PORT, extraEnv = {}) {
 
 async function newPage(browser, opts = {}, url = APP) {
   const ctx = await browser.newContext({ locale: 'en-IN', viewport: { width: 1280, height: 900 }, ...opts });
+  // The leaked-password check calls api.pwnedpasswords.com. Answer it here so the tests never depend on that
+  // service: LEAKED_PW is reported as breached, every other password as clean.
+  await ctx.route('https://api.pwnedpasswords.com/range/**', async (route) => {
+    const hash = crypto.createHash('sha1').update(LEAKED_PW).digest('hex').toUpperCase();
+    const prefix = route.request().url().split('/').pop();
+    await route.fulfill({ status: 200, contentType: 'text/plain', body: prefix === hash.slice(0, 5) ? `${hash.slice(5)}:4242\r\n` : '' });
+  });
   const page = await ctx.newPage();
   page.errors = [];
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GL Driver Message|ReadPixels|Failed to load resource/.test(m.text()) && page.errors.push(m.text().slice(0, 200)));
@@ -120,6 +129,17 @@ const nav = (page, name) => page.getByRole('navigation').getByRole('button', { n
     check((await p.getByRole('button', { name: 'Continue with Google' }).count()) === 0, 'Google button is hidden when the provider is off in Supabase');
     await p.context().close();
     await fetch(`${MOCK}/__google?on=1`);
+
+    // 2c. A password that is public in a data breach is refused before anything is sent to Supabase
+    await reset();
+    p = await newPage(browser);
+    await signUp(p, 'leaky@test.dev', LEAKED_PW);
+    check(await shown(p.getByRole('alert').getByText(/shown up in a data breach/)), 'a breached password is refused with a plain message');
+    check(!(await state()).log.some((l) => l.path === '/auth/v1/signup'), 'no sign-up request was sent for the breached password');
+    await p.getByLabel('Password', { exact: true }).fill(PW);
+    await p.getByRole('button', { name: 'Create account', exact: true }).click();
+    check(await p.getByRole('heading', { name: 'Check your inbox' }).waitFor({ timeout: 8000 }).then(() => true, () => false) || (await state()).log.some((l) => l.path === '/auth/v1/signup'), 'a clean password then goes through');
+    await p.context().close();
 
     // 3. Phone is gated until an SMS provider is configured
     p = await newPage(browser);
