@@ -15,5 +15,6 @@ npm run still -- out/frame.png --frame=870   # one frame, for checks
 - Brand art in `public/brand/` is copied from `src/assets/` in the app; the dashboard is redrawn as vectors from the app's layout and tokens, not screenshots.
 - Fonts (Inter, Instrument Serif) ship in `public/fonts/` and load before the first frame. Inter's latin-ext file is what carries the ₹ sign.
 - Rendering needs Chromium. `remotion.config.ts` uses `REMOTION_CHROME` if set; otherwise Remotion downloads its own.
+- `npm run render` renders frames, then re-encodes to standard-range yuv420p (frames are JPEG, which would otherwise give full-range yuvj420p that some players show washed out).
 - No audio. Add a track with `<Audio src={staticFile('music.mp3')} />` in `src/Launch.tsx`.
 - The end card says "Coming soon" (`COPY.cta`); change it to the site address once MyMoney is live.
