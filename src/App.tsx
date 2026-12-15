@@ -153,7 +153,7 @@ function ShellInner() {
                 <b>{state.profile.name || 'You'}</b>
                 {auth?.user
                   ? <span className="sub" style={{ overflowWrap: 'anywhere' }}>{auth.user.email || auth.user.phone}</span>
-                  : <button className="link-quiet" onClick={() => go('settings')}>Stored on this device. Back up</button>}
+                  : <><span className="sub">Saved on this device</span><button className="link-quiet" onClick={() => go('settings')}>Back up</button></>}
               </div>
             </div>
             {auth?.user && !navCollapsed && (

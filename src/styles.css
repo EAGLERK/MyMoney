@@ -955,6 +955,7 @@ ul.files li.sheet-tab { padding-left: 30px; border-top: 0; padding-top: 6px; pad
 .link-quiet { background: none; border: 0; padding: 0; color: var(--text-muted); font-size: 14px; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: transparent; }
 .link-quiet:hover { text-decoration-color: currentColor; }
 .link-quiet:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.side-foot .user-info .link-quiet { color: var(--accent-text); font-weight: 600; }
 
 @media (min-width: 900px) {
   .frame { --nav-h: clamp(40px, 2.4vw, 46px); max-width: none; padding: 0; }
